@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>ЦТиРК • Данные по смене</title>
+  <style>
+    :root {
+      --bg: #f1f5f9; --card: #ffffff; --primary: #0f172a; --accent: #1d4ed8;
+      --accent-light: #eff6ff; --danger: #dc2626; --danger-bg: #fef2f2;
+      --success: #15803d; --warning: #b45309; --text: #1e293b; --muted: #64748b; --border: #cbd5e1;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 75px; }
+    header { background: var(--primary); color: #fff; padding: 14px 16px; position: sticky; top: 0; z-index: 100; display: flex; justify-content: space-between; align-items: center; }
+    header h1 { font-size: 16px; font-weight: 700; }
+    header .sub { font-size: 12px; color: #94a3b8; margin-top: 3px; }
+    .btn-notify { background: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,255,255,0.25); border-radius: 8px; padding: 6px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .btn-notify.active { background: #15803d; border-color: #22c55e; }
+    #toastBanner { display: none; position: fixed; top: 12px; left: 12px; right: 12px; max-width: 576px; margin: 0 auto; background: #0f172a; color: #fff; border-left: 4px solid #22c55e; padding: 12px 14px; border-radius: 10px; box-shadow: 0 10px 25px rgba(0,0,0,0.3); z-index: 999; font-size: 13px; }
+    #toastBanner strong { display: block; font-size: 14px; margin-bottom: 2px; color: #4ade80; }
+    .container { padding: 12px; max-width: 600px; margin: 0 auto; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    .card { background: var(--card); border-radius: 10px; padding: 14px; margin-bottom: 12px; border: 1px solid #e2e8f0; }
+    .card-title { font-size: 13px; font-weight: 700; color: var(--primary); margin-bottom: 8px; text-transform: uppercase; border-bottom: 1px solid #f1f5f9; padding-bottom: 6px; }
+    .metric-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-bottom: 1px dashed #e2e8f0; font-size: 14px; }
+    .metric-row:last-child { border-bottom: none; }
+    .metric-val { font-weight: 700; color: var(--primary); font-variant-numeric: tabular-nums; }
+    .reject-summary { background: var(--danger-bg); border: 1px solid #fecaca; border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; }
+    .reject-percent { font-size: 15px; font-weight: 700; color: var(--danger); }
+    .reject-sub { font-size: 12px; color: #7f1d1d; margin-top: 2px; }
+    .reason-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; background: #f8fafc; border-left: 3px solid var(--danger); border-radius: 4px; margin-bottom: 6px; font-size: 13px; }
+    .reason-title { font-weight: 700; color: var(--primary); }
+    .reason-detail { font-weight: 600; color: #991b1b; }
+    .form-group { margin-bottom: 10px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+    textarea { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; background: #fff; resize: vertical; min-height: 70px; font-family: inherit; }
+    .btn { width: 100%; padding: 11px; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-outline { background: #f8fafc; color: var(--primary); border: 1px solid var(--border); margin-top: 6px; }
+    .task-item { padding: 10px 0; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .task-item:last-child { border-bottom: none; }
+    .task-text { font-size: 14px; line-height: 1.35; }
+    .task-date { font-size: 11px; color: var(--muted); margin-top: 4px; }
+    .task-done .task-text { text-decoration: line-through; color: var(--muted); }
+    .status-badge { font-size: 11px; padding: 4px 8px; border-radius: 6px; font-weight: 600; border: none; cursor: pointer; white-space: nowrap; }
+    .st-work { background: #fef3c7; color: var(--warning); }
+    .st-done { background: #dcfce7; color: var(--success); }
+    nav { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid var(--border); display: flex; height: 60px; z-index: 100; }
+    nav button { flex: 1; background: none; border: none; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 12px; color: var(--muted); font-weight: 600; cursor: pointer; }
+    nav button.active { color: var(--accent); background: var(--accent-light); }
+  </style>
+</head>
+<body>
+<header>
+  <div>
+    <h1 id="headerTitle">Данные по смене</h1>
+    <div class="sub" id="headerShift">Загрузка...</div>
+  </div>
+  <button id="notifyBtn" class="btn-notify" onclick="enableNotifications()">🔔 Вкл. пуш</button>
+</header>
+<div id="toastBanner"><strong id="toastTitle"></strong><span id="toastBody"></span></div>
+
+<div class="container">
+  <div id="tab-summary" class="tab-content active">
+    <div class="card">
+      <div class="card-title">Основные показатели (кабель)</div>
+      <div id="prodMetrics"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Персонал на смене</div>
+      <div id="staffMetrics"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Отчет по отбраковке за смену</div>
+      <div id="rejectBlock"></div>
+    </div>
+    <button class="btn btn-outline" onclick="copyReport()">📋 Скопировать отчет</button>
+  </div>
+
+  <div id="tab-tasks" class="tab-content">
+    <div class="card">
+      <div class="card-title">Новая задача сотрудникам</div>
+      <div class="form-group">
+        <label>Текст задачи (общая для участка / смены)</label>
+        <textarea id="taskInput" placeholder="Введите текст задачи..."></textarea>
+      </div>
+      <button class="btn btn-primary" onclick="addTask()">Отправить в задачи сотрудникам</button>
+    </div>
+    <div class="card">
+      <div class="card-title">Текущие задачи</div>
+      <div id="tasksList"></div>
+    </div>
+  </div>
+</div>
+
+<nav>
+  <button class="active" onclick="switchTab('summary', this)"><span>📊</span><div>Данные по смене</div></button>
+  <button onclick="switchTab('tasks', this)"><span>📌</span><div>Задачи (<span id="activeTasksCount">0</span>)</div></button>
+</nav>
+<script>
+  const MAIL_GATEWAY_URL = ["https://script", "google", "com/macros/s/AKfycbygebXRw0Nxe-XKg6NAVJQmKeADU0muzBmT180BiyK5K9s3TMRmPgsbNjVNQGEeewGSIg/exec"].join(".");
+
+  const rawShiftData = {
+    date: "2026-12-08",
+    shift: "Дневная (7:00-19:00)",
+    production: [
+      { label: "Ремфонд", value: 30049, unit: "м" },
+      { label: "Расследование", value: 11436, unit: "м" },
+      { label: "Ремфонд (ГК)", value: 0, unit: "м" },
+      { label: "Новый 230 3х10", value: 0, unit: "м" },
+      { label: "Новый 230 3х13", value: 5795, unit: "м" },
+      { label: "Новый 230 3х16", value: 0, unit: "м" },
+      { label: "Новый 230 3х33", value: 0, unit: "м" },
+      { label: "Новый 120 3х10", value: 2500, unit: "м" },
+      { label: "Новый 120 3х16", value: 1275, unit: "м" },
+      { label: "Новый 120 3х25", value: 1780, unit: "м" },
+      { label: "Заготовки шт.", value: 0, unit: "шт." },
+      { label: "По распоряжению в линию", value: 0, unit: "м" }
+    ],
+    staff: [
+      { label: "Персонал кол-во чел.", value: 7, unit: "чел." },
+      { label: "Учеников", value: 1, unit: "чел." },
+      { label: "Командированные", value: 0, unit: "чел." },
+      { label: "Больничные", value: 6, unit: "чел." }
+    ],
+    rejection: {
+      shiftNote: "ночная",
+      percent: "18,8%",
+      rejectedMeters: 2345,
+      totalMeters: 12455,
+      reasonsRaw: "Коррозия: RUS 1020 / W 935 | МПК: RUS 20 | ВТУ: RUS 370"
+    }
+  };
+
+  function playBeep() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(880, ctx.currentTime);
+      gain.gain.setValueAtTime(0.1, ctx.currentTime);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.18);
+    } catch (e) {}
+  }
+
+  function triggerAlert(title, body) {
+    playBeep();
+    const banner = document.getElementById("toastBanner");
+    document.getElementById("toastTitle").innerText = title;
+    document.getElementById("toastBody").innerText = body;
+    banner.style.display = "block";
+    setTimeout(() => { banner.style.display = "none"; }, 5000);
+
+    if ("Notification" in window && Notification.permission === "granted") {
+      new Notification(title, { body: body });
+    }
+  }
+
+  function enableNotifications() {
+    if (!("Notification" in window)) {
+      alert("Ваш браузер не поддерживает системные уведомления.");
+      return;
+    }
+    Notification.requestPermission().then(permission => {
+      if (permission === "granted") {
+        const btn = document.getElementById("notifyBtn");
+        btn.classList.add("active");
+        btn.innerText = "🔔 Пуш вкл.";
+        triggerAlert("Уведомления включены", "Вы будете получать сигналы о новых данных и задачах.");
+      }
+    });
+  }
+
+  function renderShift() {
+    document.getElementById("headerTitle").innerText = `Данные по смене за ${rawShiftData.date}`;
+    document.getElementById("headerShift").innerText = `Смена: ${rawShiftData.shift}`;
+
+    const prodBox = document.getElementById("prodMetrics");
+    prodBox.innerHTML = "";
+    rawShiftData.production
+      .filter(i => i.value !== null && i.value !== "" && Number(i.value) !== 0)
+      .forEach(i => {
+        prodBox.innerHTML += `<div class="metric-row"><span>${i.label}</span><span class="metric-val">${Number(i.value).toLocaleString("ru-RU")} ${i.unit}</span></div>`;
+      });
+
+    const staffBox = document.getElementById("staffMetrics");
+    staffBox.innerHTML = "";
+    rawShiftData.staff
+      .filter(i => i.value !== null && i.value !== "" && Number(i.value) !== 0)
+      .forEach(i => {
+        staffBox.innerHTML += `<div class="metric-row"><span>${i.label}</span><span class="metric-val">${i.value} ${i.unit}</span></div>`;
+      });
+
+    const rejBox = document.getElementById("rejectBlock");
+    const r = rawShiftData.rejection;
+    if (!r || (!r.rejectedMeters && !r.reasonsRaw)) {
+      rejBox.innerHTML = '<div style="color:#64748b; font-size:13px;">Отбраковки не зафиксировано</div>';
+      return;
+    }
+
+    let html = `<div class="reject-summary"><div class="reject-percent">Общий процент брака за смену (${r.shiftNote}): ${r.percent}</div><div class="reject-sub">Отбраковано ${r.rejectedMeters} м из ${r.totalMeters} м входящей длины</div></div>`;
+    if (r.reasonsRaw) {
+      r.reasonsRaw.split("|").map(s => s.trim()).filter(Boolean).forEach(p => {
+        const idx = p.indexOf(":");
+        if (idx !== -1) {
+          html += `<div class="reason-item"><span class="reason-title">${p.slice(0, idx).trim()}</span><span class="reason-detail">${p.slice(idx + 1).trim()}</span></div>`;
+        } else {
+          html += `<div class="reason-item"><span class="reason-title">${p}</span></div>`;
+        }
+      });
+    }
+    rejBox.innerHTML = html;
+  }
+
+  function copyReport() {
+    let lines = [`Данные по смене за ${rawShiftData.date}`, `Смена: ${rawShiftData.shift}`, ""];
+    rawShiftData.production.filter(i => Number(i.value) !== 0).forEach(i => lines.push(`${i.label}: ${i.value}`));
+    lines.push("");
+    rawShiftData.staff.filter(i => Number(i.value) !== 0).forEach(i => lines.push(`${i.label}: ${i.value}`));
+    const r = rawShiftData.rejection;
+    if (r && r.rejectedMeters) {
+      lines.push("", `Общий процент брака за смену (${r.shiftNote}): ${r.percent} (отбраковано ${r.rejectedMeters} м из ${r.totalMeters} м входящей длины)`);
+      if (r.reasonsRaw) {
+        lines.push("Причины отбраковки:");
+        r.reasonsRaw.split("|").map(s => s.trim()).filter(Boolean).forEach(p => lines.push(`• ${p}`));
+      }
+    }
+    navigator.clipboard.writeText(lines.join("\n")).then(() => alert("Отчет скопирован!"));
+  }
+  function parseEmailReport(text) {
+    const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    if (lines.length === 0) return false;
+
+    let parsedDate = rawShiftData.date;
+    let parsedShift = rawShiftData.shift;
+    let prod = [];
+    let staff = [];
+    let rej = { shiftNote: "", percent: "", rejectedMeters: 0, totalMeters: 0, reasonsRaw: "" };
+    const staffKeys = ["персонал", "учеников", "командированные", "больничные"];
+
+    lines.forEach(line => {
+      if (line.startsWith("Данные по смене за")) parsedDate = line.replace("Данные по смене за", "").trim();
+      else if (line.startsWith("Смена:")) parsedShift = line.replace("Смена:", "").trim();
+      else if (line.startsWith("Общий процент брака")) {
+        const mNote = line.match(/\(([^)]+)\)/);
+        if (mNote) rej.shiftNote = mNote[1];
+        const mPerc = line.match(/:\s*([\d.,]+%)/);
+        if (mPerc) rej.percent = mPerc[1];
+        const mMeters = line.match(/отбраковано\s*(\d+)\s*м\s*из\s*(\d+)\s*м/i);
+        if (mMeters) { rej.rejectedMeters = Number(mMeters[1]); rej.totalMeters = Number(mMeters[2]); }
+      } else if (line.startsWith("Причины отбраковки:")) {
+        rej.reasonsRaw = line.replace("Причины отбраковки:", "").trim();
+      } else if (line.includes(":")) {
+        const idx = line.indexOf(":");
+        const label = line.slice(0, idx).trim();
+        const numVal = Number(line.slice(idx + 1).trim().replace(/\s+/g, "").replace(",", "."));
+        if (!isNaN(numVal)) {
+          if (staffKeys.some(k => label.toLowerCase().includes(k))) {
+            staff.push({ label: label, value: numVal, unit: "чел." });
+          } else {
+            prod.push({ label: label, value: numVal, unit: label.toLowerCase().includes("шт") ? "шт." : "м" });
+          }
+        }
+      }
+    });
+
+    if (prod.length > 0 || staff.length > 0) {
+      const oldKey = `${rawShiftData.date}_${rawShiftData.shift}_${rawShiftData.rejection?.rejectedMeters || 0}`;
+      rawShiftData.date = parsedDate;
+      rawShiftData.shift = parsedShift;
+      rawShiftData.production = prod;
+      rawShiftData.staff = staff;
+      rawShiftData.rejection = rej;
+      localStorage.setItem("ctirk_saved_shift", JSON.stringify(rawShiftData));
+      renderShift();
+      const newKey = `${parsedDate}_${parsedShift}_${rej.rejectedMeters}`;
+      if (oldKey !== newKey) triggerAlert("Новые данные по смене", `${parsedDate} • ${parsedShift}`);
+      return true;
+    }
+    return false;
+  }
+
+  let tasks = JSON.parse(localStorage.getItem("ctirk_general_tasks")) || [];
+
+  function renderTasks() {
+    const list = document.getElementById("tasksList");
+    list.innerHTML = "";
+    let activeCount = 0;
+    if (tasks.length === 0) {
+      list.innerHTML = '<div style="color:#64748b; font-size:13px;">Задач пока нет</div>';
+    } else {
+      tasks.forEach(t => {
+        if (!t.done) activeCount++;
+        list.innerHTML += `<div class="task-item ${t.done ? "task-done" : ""}"><div><div class="task-text">${t.text}</div><div class="task-date">Отправлено: ${t.date}</div></div><button class="status-badge ${t.done ? "st-done" : "st-work"}" onclick="toggleTask(${t.id})">${t.done ? "Выполнено ✓" : "В работе"}</button></div>`;
+      });
+    }
+    document.getElementById("activeTasksCount").innerText = activeCount;
+    localStorage.setItem("ctirk_general_tasks", JSON.stringify(tasks));
+  }
+
+  function addTask() {
+    const text = document.getElementById("taskInput").value.trim();
+    if (!text) return alert("Введите текст задачи");
+    const now = new Date();
+    const timeStr = `${String(now.getDate()).padStart(2,"0")}.${String(now.getMonth()+1).padStart(2,"0")} ${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`;
+    tasks.unshift({ id: Date.now(), text, date: timeStr, done: false });
+    document.getElementById("taskInput").value = "";
+    renderTasks();
+
+    const fullUrl = MAIL_GATEWAY_URL + "?action=send_task&text=" + encodeURIComponent(text);
+    const ping = new Image(); ping.src = fullUrl; triggerAlert("Задача отправлена", "Поручение передано в Gmail");
+  }
+
+  function toggleTask(id) {
+    tasks = tasks.map(t => t.id === id ? { ...t, done: !t.done } : t);
+    renderTasks();
+  }
+
+  function switchTab(tab, btn) {
+    document.querySelectorAll(".tab-content").forEach(el => el.classList.remove("active"));
+    document.querySelectorAll("nav button").forEach(el => el.classList.remove("active"));
+    document.getElementById("tab-" + tab).classList.add("active");
+    btn.classList.add("active");
+  }
+
+  async function syncWithGmail() {
+    try {
+      const resp = await fetch(MAIL_GATEWAY_URL + "?action=get_latest");
+      const data = await resp.json();
+      if (data && data.email_body) parseEmailReport(data.email_body);
+      if (data && Array.isArray(data.done_tasks) && data.done_tasks.length > 0) {
+        let updated = false;
+        tasks.forEach(t => {
+          if (!t.done && data.done_tasks.some(dt => dt.includes(t.text) || t.text.includes(dt))) {
+            t.done = true;
+            updated = true;
+            triggerAlert("Задача выполнена", t.text);
+          }
+        });
+        if (updated) renderTasks();
+      }
+    } catch (e) {}
+  }
+
+  const savedShift = localStorage.getItem("ctirk_saved_shift");
+  if (savedShift) { try { Object.assign(rawShiftData, JSON.parse(savedShift)); } catch(e) {} }
+  if ("Notification" in window && Notification.permission === "granted") {
+    const btn = document.getElementById("notifyBtn");
+    if (btn) { btn.classList.add("active"); btn.innerText = "🔔 Пуш вкл."; }
+  }
+
+  renderShift();
+  renderTasks();
+  syncWithGmail();
+  setInterval(syncWithGmail, 60000);
+</script>
+</body>
+</html>
