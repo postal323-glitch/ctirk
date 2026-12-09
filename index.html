@@ -51,18 +51,17 @@
     nav button { flex: 1; background: none; border: none; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 12px; color: var(--muted); font-weight: 600; cursor: pointer; }
     nav button.active { color: var(--accent); background: var(--accent-light); }
   </style>
-  <script src="https://cloudflare.com">  async function copyScreenshot(btn) {
+  <script src="https://cloudflare.com">    async function copyScreenshot(btn) {
     if (typeof html2canvas === "undefined") {
       return alert("ÐÐ¸Ð±Ð»Ð¸Ð¾ÑÐµÐºÐ° ÑÐºÑÐ¸Ð½ÑÐ¾ÑÐ¾Ð² ÐµÑÐµ Ð·Ð°Ð³ÑÑÐ¶Ð°ÐµÑÑÑ, Ð¿Ð¾Ð¿ÑÐ¾Ð±ÑÐ¹ÑÐµ ÑÐµÑÐµÐ· Ð¿Ð°ÑÑ ÑÐµÐºÑÐ½Ð´.");
     }
     const origText = btn.innerText;
-    btn.innerText = "â³ ÐÐµÐ»Ð°Ñ...";
+    btn.innerText = "â³ Ð¡Ð½Ð¸Ð¼Ð¾Ðº...";
     btn.disabled = true;
 
     try {
-      // Ð¡Ð¾Ð·Ð´Ð°ÐµÐ¼ Ð°ÐºÐºÑÑÐ°ÑÐ½ÑÐ¹ ÐºÐ¾Ð½ÑÐµÐ¹Ð½ÐµÑ Ð´Ð»Ñ ÑÐ½Ð¸Ð¼ÐºÐ° (ÑÐ°Ð¿ÐºÐ° + ÐºÐ°ÑÑÐ¾ÑÐºÐ¸ ÑÐ²Ð¾Ð´ÐºÐ¸ Ð±ÐµÐ· ÐºÐ½Ð¾Ð¿Ð¾Ðº)
       const wrap = document.createElement("div");
-      wrap.style.cssText = "position:fixed; left:-9999px; top:0; width:420px; background:#f1f5f9; padding:12px; font-family:-apple-system,BlinkMacSystemFont,sans-serif;";
+      wrap.style.cssText = "position:fixed; left:-9999px; top:0; width:400px; background:#f1f5f9; padding:12px; font-family:-apple-system,BlinkMacSystemFont,sans-serif;";
       
       const headClone = document.querySelector("header").cloneNode(true);
       const notifyBtn = headClone.querySelector("#notifyBtn");
@@ -76,34 +75,34 @@
       });
       document.body.appendChild(wrap);
 
-      const canvas = await html2canvas(wrap, { scale: 2, backgroundColor: "#f1f5f9" });
+      const canvas = await html2canvas(wrap, { scale: 2, backgroundColor: "#f1f5f9", useCORS: true });
       document.body.removeChild(wrap);
 
-      canvas.toBlob(async (blob) => {
-        try {
-          if (navigator.clipboard && window.ClipboardItem) {
-            await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
-            triggerAlert("Ð¡ÐºÑÐ¸Ð½ÑÐ¾Ñ ÑÐºÐ¾Ð¿Ð¸ÑÐ¾Ð²Ð°Ð½", "ÐÑÑÐ°Ð²ÑÑÐµ ÐºÐ°ÑÑÐ¸Ð½ÐºÑ Ð² ÑÐ°Ñ (ÐÑÑÐ°Ð²Ð¸ÑÑ)");
-          } else {
-            throw new Error("ClipboardItem not supported");
-          }
-        } catch (err) {
-          // ÐÑÐ»Ð¸ iOS Safari Ð·Ð°Ð±Ð»Ð¾ÐºÐ¸ÑÐ¾Ð²Ð°Ð» Ð±ÑÑÐµÑ Ð¾Ð±Ð¼ÐµÐ½Ð° â Ð¾ÑÐºÑÑÐ²Ð°ÐµÐ¼ ÑÐ¸ÑÑÐµÐ¼Ð½Ð¾Ðµ Ð¼ÐµÐ½Ñ Â«ÐÐ¾Ð´ÐµÐ»Ð¸ÑÑÑÑÂ»
-          const file = new File([blob], `Ð¡Ð²Ð¾Ð´ÐºÐ°_${rawShiftData.date}.png`, { type: "image/png" });
-          if (navigator.canShare && navigator.canShare({ files: [file] })) {
-            await navigator.share({ files: [file], title: `Ð¡Ð²Ð¾Ð´ÐºÐ° Ð·Ð° ${rawShiftData.date}` });
-          } else {
-            const a = document.createElement("a");
-            a.href = URL.createObjectURL(blob);
-            a.download = `Ð¡Ð²Ð¾Ð´ÐºÐ°_${rawShiftData.date}.png`;
-            a.click();
-          }
-        }
-        btn.innerText = origText;
-        btn.disabled = false;
-      }, "image/png");
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
+      const file = new File([blob], `Ð¡Ð²Ð¾Ð´ÐºÐ°_${rawShiftData.date}.png`, { type: "image/png" });
+
+      // 1. ÐÐ° ÑÐµÐ»ÐµÑÐ¾Ð½Ð°Ñ (iPhone / Android) Ð¾ÑÐºÑÑÐ²Ð°ÐµÐ¼ ÑÐ¸ÑÑÐµÐ¼Ð½Ð¾Ðµ Ð¼ÐµÐ½Ñ Â«ÐÐ¾Ð´ÐµÐ»Ð¸ÑÑÑÑÂ» (ÑÑÐ°Ð·Ñ Ð² ÑÐ°Ñ Ð¸Ð»Ð¸ Â«Ð¡Ð¾ÑÑÐ°Ð½Ð¸ÑÑ Ð¸Ð·Ð¾Ð±ÑÐ°Ð¶ÐµÐ½Ð¸ÐµÂ»)
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: `ÐÐ°Ð½Ð½ÑÐµ Ð¿Ð¾ ÑÐ¼ÐµÐ½Ðµ Ð·Ð° ${rawShiftData.date}`
+        });
+      } else if (navigator.clipboard && window.ClipboardItem) {
+        // 2. ÐÐ° ÐºÐ¾Ð¼Ð¿ÑÑÑÐµÑÐµ ÐºÐ¾Ð¿Ð¸ÑÑÐµÐ¼ ÐºÐ°ÑÑÐ¸Ð½ÐºÑ Ð½Ð°Ð¿ÑÑÐ¼ÑÑ Ð² Ð±ÑÑÐµÑ Ð¾Ð±Ð¼ÐµÐ½Ð°
+        await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+        triggerAlert("Ð¡ÐºÑÐ¸Ð½ÑÐ¾Ñ ÑÐºÐ¾Ð¿Ð¸ÑÐ¾Ð²Ð°Ð½", "ÐÑÑÐ°Ð²ÑÑÐµ ÐºÐ°ÑÑÐ¸Ð½ÐºÑ Ð² ÑÐ°Ñ (Cmd+V / Ctrl+V)");
+      } else {
+        // 3. ÐÐ°Ð¿Ð°ÑÐ½Ð¾Ð¹ Ð²Ð°ÑÐ¸Ð°Ð½Ñ â ÑÐºÐ°ÑÐ¸Ð²Ð°Ð½Ð¸Ðµ ÑÐ°Ð¹Ð»Ð° PNG
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `Ð¡Ð²Ð¾Ð´ÐºÐ°_${rawShiftData.date}.png`;
+        a.click();
+      }
     } catch (e) {
-      alert("ÐÑÐ¸Ð±ÐºÐ° Ð¿ÑÐ¸ ÑÐ¾Ð·Ð´Ð°Ð½Ð¸Ð¸ ÑÐºÑÐ¸Ð½ÑÐ¾ÑÐ°: " + e);
+      if (e && e.name !== "AbortError") {
+        alert("ÐÐµ ÑÐ´Ð°Ð»Ð¾ÑÑ ÑÐ´ÐµÐ»Ð°ÑÑ ÑÐ½Ð¸Ð¼Ð¾Ðº: " + e);
+      }
+    } finally {
       btn.innerText = origText;
       btn.disabled = false;
     }
