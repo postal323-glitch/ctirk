@@ -51,7 +51,7 @@
     nav button { flex: 1; background: none; border: none; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 12px; color: var(--muted); font-weight: 600; cursor: pointer; }
     nav button.active { color: var(--accent); background: var(--accent-light); }
   </style>
-  <script src="https://cloudflare.com">    async function copyScreenshot(btn) {
+  <script src="https://cloudflare.com">      async function copyScreenshot(btn) {
     if (typeof html2canvas === "undefined") {
       return alert("ÐÐ¸Ð±Ð»Ð¸Ð¾ÑÐµÐºÐ° ÑÐºÑÐ¸Ð½ÑÐ¾ÑÐ¾Ð² ÐµÑÐµ Ð·Ð°Ð³ÑÑÐ¶Ð°ÐµÑÑÑ, Ð¿Ð¾Ð¿ÑÐ¾Ð±ÑÐ¹ÑÐµ ÑÐµÑÐµÐ· Ð¿Ð°ÑÑ ÑÐµÐºÑÐ½Ð´.");
     }
@@ -75,33 +75,37 @@
       });
       document.body.appendChild(wrap);
 
-      const canvas = await html2canvas(wrap, { scale: 2, backgroundColor: "#f1f5f9", useCORS: true });
+      const canvas = await html2canvas(wrap, { scale: 2, backgroundColor: "#f1f5f9" });
       document.body.removeChild(wrap);
 
-      const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
-      const file = new File([blob], `Ð¡Ð²Ð¾Ð´ÐºÐ°_${rawShiftData.date}.png`, { type: "image/png" });
+      const dataUrl = canvas.toDataURL("image/png");
 
-      // 1. ÐÐ° ÑÐµÐ»ÐµÑÐ¾Ð½Ð°Ñ (iPhone / Android) Ð¾ÑÐºÑÑÐ²Ð°ÐµÐ¼ ÑÐ¸ÑÑÐµÐ¼Ð½Ð¾Ðµ Ð¼ÐµÐ½Ñ Â«ÐÐ¾Ð´ÐµÐ»Ð¸ÑÑÑÑÂ» (ÑÑÐ°Ð·Ñ Ð² ÑÐ°Ñ Ð¸Ð»Ð¸ Â«Ð¡Ð¾ÑÑÐ°Ð½Ð¸ÑÑ Ð¸Ð·Ð¾Ð±ÑÐ°Ð¶ÐµÐ½Ð¸ÐµÂ»)
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({
-          files: [file],
-          title: `ÐÐ°Ð½Ð½ÑÐµ Ð¿Ð¾ ÑÐ¼ÐµÐ½Ðµ Ð·Ð° ${rawShiftData.date}`
-        });
-      } else if (navigator.clipboard && window.ClipboardItem) {
-        // 2. ÐÐ° ÐºÐ¾Ð¼Ð¿ÑÑÑÐµÑÐµ ÐºÐ¾Ð¿Ð¸ÑÑÐµÐ¼ ÐºÐ°ÑÑÐ¸Ð½ÐºÑ Ð½Ð°Ð¿ÑÑÐ¼ÑÑ Ð² Ð±ÑÑÐµÑ Ð¾Ð±Ð¼ÐµÐ½Ð°
-        await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
-        triggerAlert("Ð¡ÐºÑÐ¸Ð½ÑÐ¾Ñ ÑÐºÐ¾Ð¿Ð¸ÑÐ¾Ð²Ð°Ð½", "ÐÑÑÐ°Ð²ÑÑÐµ ÐºÐ°ÑÑÐ¸Ð½ÐºÑ Ð² ÑÐ°Ñ (Cmd+V / Ctrl+V)");
-      } else {
-        // 3. ÐÐ°Ð¿Ð°ÑÐ½Ð¾Ð¹ Ð²Ð°ÑÐ¸Ð°Ð½Ñ â ÑÐºÐ°ÑÐ¸Ð²Ð°Ð½Ð¸Ðµ ÑÐ°Ð¹Ð»Ð° PNG
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(blob);
-        a.download = `Ð¡Ð²Ð¾Ð´ÐºÐ°_${rawShiftData.date}.png`;
-        a.click();
+      // ÐÐ¾ÐºÐ°Ð·ÑÐ²Ð°ÐµÐ¼ Ð³Ð¾ÑÐ¾Ð²ÑÐ¹ ÑÐ½Ð¸Ð¼Ð¾Ðº Ð¿Ð¾Ð²ÐµÑÑ ÑÐºÑÐ°Ð½Ð° (Ð´Ð¾Ð»Ð³Ð¾Ðµ Ð½Ð°Ð¶Ð°ÑÐ¸Ðµ Ð½Ð° iPhone/Android -> Ð¡ÐºÐ¾Ð¿Ð¸ÑÐ¾Ð²Ð°ÑÑ / ÐÑÐ¿ÑÐ°Ð²Ð¸ÑÑ)
+      let modal = document.getElementById("shotModal");
+      if (!modal) {
+        modal = document.createElement("div");
+        modal.id = "shotModal";
+        modal.style.cssText = "position:fixed; inset:0; background:rgba(15,23,42,0.88); z-index:9999; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:16px;";
+        document.body.appendChild(modal);
       }
+
+      modal.innerHTML = `
+        <div style="background:#fff; border-radius:12px; padding:12px; max-width:420px; width:100%; max-height:85vh; display:flex; flex-direction:column; gap:10px;">
+          <div style="font-size:13px; font-weight:700; color:#0f172a; text-align:center;">
+            ÐÐ°Ð¶Ð¼Ð¸ÑÐµ ÐºÐ°ÑÑÐ¸Ð½ÐºÑ Ð¿Ð°Ð»ÑÑÐµÐ¼ â Â«Ð¡ÐºÐ¾Ð¿Ð¸ÑÐ¾Ð²Ð°ÑÑÂ» Ð¸Ð»Ð¸ Â«ÐÐ¾Ð´ÐµÐ»Ð¸ÑÑÑÑÂ»
+          </div>
+          <div style="overflow-y:auto; border:1px solid #cbd5e1; border-radius:8px; text-align:center; background:#f1f5f9;">
+            <img src="${dataUrl}" style="width:100%; height:auto; display:block;" alt="Ð¡Ð²Ð¾Ð´ÐºÐ°">
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <a href="${dataUrl}" download="Ð¡Ð²Ð¾Ð´ÐºÐ°_${rawShiftData.date}.png" style="text-align:center; padding:10px; background:#1d4ed8; color:#fff; border-radius:8px; text-decoration:none; font-size:13px; font-weight:600;">â¬ Ð¡ÐºÐ°ÑÐ°ÑÑ PNG</a>
+            <button onclick="document.getElementById('shotModal').style.display='none'" style="padding:10px; background:#e2e8f0; color:#0f172a; border:none; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer;">ÐÐ°ÐºÑÑÑÑ</button>
+          </div>
+        </div>
+      `;
+      modal.style.display = "flex";
     } catch (e) {
-      if (e && e.name !== "AbortError") {
-        alert("ÐÐµ ÑÐ´Ð°Ð»Ð¾ÑÑ ÑÐ´ÐµÐ»Ð°ÑÑ ÑÐ½Ð¸Ð¼Ð¾Ðº: " + e);
-      }
+      alert("ÐÑÐ¸Ð±ÐºÐ° ÑÐ½Ð¸Ð¼ÐºÐ°: " + e);
     } finally {
       btn.innerText = origText;
       btn.disabled = false;
