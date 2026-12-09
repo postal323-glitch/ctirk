@@ -38,7 +38,7 @@
     textarea { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; background: #fff; resize: vertical; min-height: 70px; font-family: inherit; }
     .btn { width: 100%; padding: 11px; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
     .btn-primary { background: var(--accent); color: #fff; }
-    .btn-outline { background: #f8fafc; color: var(--primary); border: 1px solid var(--border); margin-top: 6px; }
+    .btn-outline { background: #f8fafc; color: var(--primary); border: 1px solid var(--border); }
     .task-item { padding: 10px 0; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
     .task-item:last-child { border-bottom: none; }
     .task-text { font-size: 14px; line-height: 1.35; }
@@ -51,68 +51,6 @@
     nav button { flex: 1; background: none; border: none; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 12px; color: var(--muted); font-weight: 600; cursor: pointer; }
     nav button.active { color: var(--accent); background: var(--accent-light); }
   </style>
-  <script src="https://cloudflare.com">      async function copyScreenshot(btn) {
-    if (typeof html2canvas === "undefined") {
-      return alert("ÐÐ¸Ð±Ð»Ð¸Ð¾ÑÐµÐºÐ° ÑÐºÑÐ¸Ð½ÑÐ¾ÑÐ¾Ð² ÐµÑÐµ Ð·Ð°Ð³ÑÑÐ¶Ð°ÐµÑÑÑ, Ð¿Ð¾Ð¿ÑÐ¾Ð±ÑÐ¹ÑÐµ ÑÐµÑÐµÐ· Ð¿Ð°ÑÑ ÑÐµÐºÑÐ½Ð´.");
-    }
-    const origText = btn.innerText;
-    btn.innerText = "â³ Ð¡Ð½Ð¸Ð¼Ð¾Ðº...";
-    btn.disabled = true;
-
-    try {
-      const wrap = document.createElement("div");
-      wrap.style.cssText = "position:fixed; left:-9999px; top:0; width:400px; background:#f1f5f9; padding:12px; font-family:-apple-system,BlinkMacSystemFont,sans-serif;";
-      
-      const headClone = document.querySelector("header").cloneNode(true);
-      const notifyBtn = headClone.querySelector("#notifyBtn");
-      if (notifyBtn) notifyBtn.remove();
-      headClone.style.borderRadius = "10px";
-      headClone.style.marginBottom = "10px";
-      wrap.appendChild(headClone);
-
-      document.querySelectorAll("#tab-summary .card").forEach(c => {
-        wrap.appendChild(c.cloneNode(true));
-      });
-      document.body.appendChild(wrap);
-
-      const canvas = await html2canvas(wrap, { scale: 2, backgroundColor: "#f1f5f9" });
-      document.body.removeChild(wrap);
-
-      const dataUrl = canvas.toDataURL("image/png");
-
-      // ÐÐ¾ÐºÐ°Ð·ÑÐ²Ð°ÐµÐ¼ Ð³Ð¾ÑÐ¾Ð²ÑÐ¹ ÑÐ½Ð¸Ð¼Ð¾Ðº Ð¿Ð¾Ð²ÐµÑÑ ÑÐºÑÐ°Ð½Ð° (Ð´Ð¾Ð»Ð³Ð¾Ðµ Ð½Ð°Ð¶Ð°ÑÐ¸Ðµ Ð½Ð° iPhone/Android -> Ð¡ÐºÐ¾Ð¿Ð¸ÑÐ¾Ð²Ð°ÑÑ / ÐÑÐ¿ÑÐ°Ð²Ð¸ÑÑ)
-      let modal = document.getElementById("shotModal");
-      if (!modal) {
-        modal = document.createElement("div");
-        modal.id = "shotModal";
-        modal.style.cssText = "position:fixed; inset:0; background:rgba(15,23,42,0.88); z-index:9999; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:16px;";
-        document.body.appendChild(modal);
-      }
-
-      modal.innerHTML = `
-        <div style="background:#fff; border-radius:12px; padding:12px; max-width:420px; width:100%; max-height:85vh; display:flex; flex-direction:column; gap:10px;">
-          <div style="font-size:13px; font-weight:700; color:#0f172a; text-align:center;">
-            ÐÐ°Ð¶Ð¼Ð¸ÑÐµ ÐºÐ°ÑÑÐ¸Ð½ÐºÑ Ð¿Ð°Ð»ÑÑÐµÐ¼ â Â«Ð¡ÐºÐ¾Ð¿Ð¸ÑÐ¾Ð²Ð°ÑÑÂ» Ð¸Ð»Ð¸ Â«ÐÐ¾Ð´ÐµÐ»Ð¸ÑÑÑÑÂ»
-          </div>
-          <div style="overflow-y:auto; border:1px solid #cbd5e1; border-radius:8px; text-align:center; background:#f1f5f9;">
-            <img src="${dataUrl}" style="width:100%; height:auto; display:block;" alt="Ð¡Ð²Ð¾Ð´ÐºÐ°">
-          </div>
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-            <a href="${dataUrl}" download="Ð¡Ð²Ð¾Ð´ÐºÐ°_${rawShiftData.date}.png" style="text-align:center; padding:10px; background:#1d4ed8; color:#fff; border-radius:8px; text-decoration:none; font-size:13px; font-weight:600;">â¬ Ð¡ÐºÐ°ÑÐ°ÑÑ PNG</a>
-            <button onclick="document.getElementById('shotModal').style.display='none'" style="padding:10px; background:#e2e8f0; color:#0f172a; border:none; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer;">ÐÐ°ÐºÑÑÑÑ</button>
-          </div>
-        </div>
-      `;
-      modal.style.display = "flex";
-    } catch (e) {
-      alert("ÐÑÐ¸Ð±ÐºÐ° ÑÐ½Ð¸Ð¼ÐºÐ°: " + e);
-    } finally {
-      btn.innerText = origText;
-      btn.disabled = false;
-    }
-  }
-
-</script>
 </head>
 <body>
 <header>
@@ -139,8 +77,8 @@
       <div id="rejectBlock"></div>
     </div>
     <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:6px;">
-      <button class="btn btn-outline" style="margin-top:0;" onclick="copyReport()">📋 Текст</button>
-      <button class="btn btn-outline" style="margin-top:0;" onclick="makeShot(this)">📸 Скриншот</button>
+      <button class="btn btn-outline" onclick="copyReport()">📋 Текст</button>
+      <button class="btn btn-outline" onclick="makeShot()">📸 Скриншот</button>
     </div>
   </div>
 
@@ -221,19 +159,15 @@
     document.getElementById("toastBody").innerText = body;
     banner.style.display = "block";
     setTimeout(() => { banner.style.display = "none"; }, 5000);
-
     if ("Notification" in window && Notification.permission === "granted") {
       new Notification(title, { body: body });
     }
   }
 
   function enableNotifications() {
-    if (!("Notification" in window)) {
-      alert("Ваш браузер не поддерживает системные уведомления.");
-      return;
-    }
-    Notification.requestPermission().then(permission => {
-      if (permission === "granted") {
+    if (!("Notification" in window)) return alert("Браузер не поддерживает системные уведомления.");
+    Notification.requestPermission().then(p => {
+      if (p === "granted") {
         const btn = document.getElementById("notifyBtn");
         btn.classList.add("active");
         btn.innerText = "🔔 Пуш вкл.";
@@ -248,19 +182,15 @@
 
     const prodBox = document.getElementById("prodMetrics");
     prodBox.innerHTML = "";
-    rawShiftData.production
-      .filter(i => i.value !== null && i.value !== "" && Number(i.value) !== 0)
-      .forEach(i => {
-        prodBox.innerHTML += `<div class="metric-row"><span>${i.label}</span><span class="metric-val">${Number(i.value).toLocaleString("ru-RU")} ${i.unit}</span></div>`;
-      });
+    rawShiftData.production.filter(i => Number(i.value) !== 0).forEach(i => {
+      prodBox.innerHTML += `<div class="metric-row"><span>${i.label}</span><span class="metric-val">${Number(i.value).toLocaleString("ru-RU")} ${i.unit}</span></div>`;
+    });
 
     const staffBox = document.getElementById("staffMetrics");
     staffBox.innerHTML = "";
-    rawShiftData.staff
-      .filter(i => i.value !== null && i.value !== "" && Number(i.value) !== 0)
-      .forEach(i => {
-        staffBox.innerHTML += `<div class="metric-row"><span>${i.label}</span><span class="metric-val">${i.value} ${i.unit}</span></div>`;
-      });
+    rawShiftData.staff.filter(i => Number(i.value) !== 0).forEach(i => {
+      staffBox.innerHTML += `<div class="metric-row"><span>${i.label}</span><span class="metric-val">${i.value} ${i.unit}</span></div>`;
+    });
 
     const rejBox = document.getElementById("rejectBlock");
     const r = rawShiftData.rejection;
@@ -298,192 +228,3 @@
     }
     navigator.clipboard.writeText(lines.join("\n")).then(() => alert("Отчет скопирован!"));
   }
-  function parseEmailReport(text) {
-    const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-    if (lines.length === 0) return false;
-
-    let parsedDate = rawShiftData.date;
-    let parsedShift = rawShiftData.shift;
-    let prod = [];
-    let staff = [];
-    let rej = { shiftNote: "", percent: "", rejectedMeters: 0, totalMeters: 0, reasonsRaw: "" };
-    const staffKeys = ["персонал", "учеников", "командированные", "больничные"];
-
-    lines.forEach(line => {
-      if (line.startsWith("Данные по смене за")) parsedDate = line.replace("Данные по смене за", "").trim();
-      else if (line.startsWith("Смена:")) parsedShift = line.replace("Смена:", "").trim();
-      else if (line.startsWith("Общий процент брака")) {
-        const mNote = line.match(/\(([^)]+)\)/);
-        if (mNote) rej.shiftNote = mNote[1];
-        const mPerc = line.match(/:\s*([\d.,]+%)/);
-        if (mPerc) rej.percent = mPerc[1];
-        const mMeters = line.match(/отбраковано\s*(\d+)\s*м\s*из\s*(\d+)\s*м/i);
-        if (mMeters) { rej.rejectedMeters = Number(mMeters[1]); rej.totalMeters = Number(mMeters[2]); }
-      } else if (line.startsWith("Причины отбраковки:")) {
-        rej.reasonsRaw = line.replace("Причины отбраковки:", "").trim();
-      } else if (line.includes(":")) {
-        const idx = line.indexOf(":");
-        const label = line.slice(0, idx).trim();
-        const numVal = Number(line.slice(idx + 1).trim().replace(/\s+/g, "").replace(",", "."));
-        if (!isNaN(numVal)) {
-          if (staffKeys.some(k => label.toLowerCase().includes(k))) {
-            staff.push({ label: label, value: numVal, unit: "чел." });
-          } else {
-            prod.push({ label: label, value: numVal, unit: label.toLowerCase().includes("шт") ? "шт." : "м" });
-          }
-        }
-      }
-    });
-
-    if (prod.length > 0 || staff.length > 0) {
-      const oldKey = `${rawShiftData.date}_${rawShiftData.shift}_${rawShiftData.rejection?.rejectedMeters || 0}`;
-      rawShiftData.date = parsedDate;
-      rawShiftData.shift = parsedShift;
-      rawShiftData.production = prod;
-      rawShiftData.staff = staff;
-      rawShiftData.rejection = rej;
-      localStorage.setItem("ctirk_saved_shift", JSON.stringify(rawShiftData));
-      renderShift();
-      const newKey = `${parsedDate}_${parsedShift}_${rej.rejectedMeters}`;
-      if (oldKey !== newKey) triggerAlert("Новые данные по смене", `${parsedDate} • ${parsedShift}`);
-      return true;
-    }
-    return false;
-  }
-
-  let tasks = JSON.parse(localStorage.getItem("ctirk_general_tasks")) || [];
-
-  function renderTasks() {
-    const list = document.getElementById("tasksList");
-    list.innerHTML = "";
-    let activeCount = 0;
-    if (tasks.length === 0) {
-      list.innerHTML = '<div style="color:#64748b; font-size:13px;">Задач пока нет</div>';
-    } else {
-      tasks.forEach(t => {
-        if (!t.done) activeCount++;
-        list.innerHTML += `<div class="task-item ${t.done ? "task-done" : ""}"><div><div class="task-text">${t.text}</div><div class="task-date">Отправлено: ${t.date}</div></div><button class="status-badge ${t.done ? "st-done" : "st-work"}" onclick="toggleTask(${t.id})">${t.done ? "Выполнено ✓" : "В работе"}</button></div>`;
-      });
-    }
-    document.getElementById("activeTasksCount").innerText = activeCount;
-    localStorage.setItem("ctirk_general_tasks", JSON.stringify(tasks));
-  }
-
-  function addTask() {
-    const text = document.getElementById("taskInput").value.trim();
-    if (!text) return alert("Введите текст задачи");
-    const now = new Date();
-    const timeStr = `${String(now.getDate()).padStart(2,"0")}.${String(now.getMonth()+1).padStart(2,"0")} ${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`;
-    tasks.unshift({ id: Date.now(), text, date: timeStr, done: false });
-    document.getElementById("taskInput").value = "";
-    renderTasks();
-
-    const fullUrl = MAIL_GATEWAY_URL + "?action=send_task&text=" + encodeURIComponent(text);
-    const ping = new Image(); ping.src = fullUrl; triggerAlert("Задача отправлена", "Поручение передано в Gmail");
-  }
-
-  function toggleTask(id) {
-    tasks = tasks.map(t => t.id === id ? { ...t, done: !t.done } : t);
-    renderTasks();
-  }
-
-  function switchTab(tab, btn) {
-    document.querySelectorAll(".tab-content").forEach(el => el.classList.remove("active"));
-    document.querySelectorAll("nav button").forEach(el => el.classList.remove("active"));
-    document.getElementById("tab-" + tab).classList.add("active");
-    btn.classList.add("active");
-  }
-
-  async function syncWithGmail() {
-    try {
-      const resp = await fetch(MAIL_GATEWAY_URL + "?action=get_latest");
-      const data = await resp.json();
-      if (data && data.email_body) parseEmailReport(data.email_body);
-      if (data && Array.isArray(data.done_tasks) && data.done_tasks.length > 0) {
-        let updated = false;
-        tasks.forEach(t => {
-          if (!t.done && data.done_tasks.some(dt => dt.includes(t.text) || t.text.includes(dt))) {
-            t.done = true;
-            updated = true;
-            triggerAlert("Задача выполнена", t.text);
-          }
-        });
-        if (updated) renderTasks();
-      }
-    } catch (e) {}
-  }
-
-  const savedShift = localStorage.getItem("ctirk_saved_shift");
-  if (savedShift) { try { Object.assign(rawShiftData, JSON.parse(savedShift)); } catch(e) {} }
-  if ("Notification" in window && Notification.permission === "granted") {
-    const btn = document.getElementById("notifyBtn");
-    if (btn) { btn.classList.add("active"); btn.innerText = "🔔 Пуш вкл."; }
-  }
-
-  renderShift();
-  renderTasks();
-  syncWithGmail();
-  setInterval(syncWithGmail, 60000);
-</script>
-<script>
-  async function makeShot(btn) {
-    if (typeof html2canvas === "undefined") {
-      alert("ÐÐ¾Ð´Ð¾Ð¶Ð´Ð¸ÑÐµ 2 ÑÐµÐºÑÐ½Ð´Ñ, Ð·Ð°Ð³ÑÑÐ¶Ð°ÐµÑÑÑ Ð¼Ð¾Ð´ÑÐ»Ñ ÑÐ½Ð¸Ð¼ÐºÐ°...");
-      return;
-    }
-    const oldText = btn.innerText;
-    btn.innerText = "â³ Ð¡Ð½Ð¸Ð¼Ð¾Ðº...";
-    btn.disabled = true;
-
-    try {
-      const box = document.createElement("div");
-      box.style.cssText = "position:fixed; left:-9999px; top:0; width:390px; background:#f1f5f9; padding:12px; font-family:-apple-system,BlinkMacSystemFont,sans-serif;";
-      
-      const h = document.querySelector("header").cloneNode(true);
-      const nb = h.querySelector("#notifyBtn");
-      if (nb) nb.remove();
-      h.style.borderRadius = "10px";
-      h.style.marginBottom = "10px";
-      box.appendChild(h);
-
-      document.querySelectorAll("#tab-summary .card").forEach(c => {
-        box.appendChild(c.cloneNode(true));
-      });
-      document.body.appendChild(box);
-
-      const canvas = await html2canvas(box, { scale: 2, backgroundColor: "#f1f5f9" });
-      document.body.removeChild(box);
-
-      const imgUrl = canvas.toDataURL("image/png");
-
-      let modal = document.getElementById("shotModal");
-      if (!modal) {
-        modal = document.createElement("div");
-        modal.id = "shotModal";
-        modal.style.cssText = "position:fixed; inset:0; background:rgba(15,23,42,0.9); z-index:9999; display:flex; align-items:center; justify-content:center; padding:14px;";
-        document.body.appendChild(modal);
-      }
-
-      modal.innerHTML = `
-        <div style="background:#fff; border-radius:12px; padding:12px; max-width:410px; width:100%; max-height:88vh; display:flex; flex-direction:column; gap:10px;">
-          <div style="font-size:13px; font-weight:700; color:#0f172a; text-align:center;">
-            ÐÐ°Ð¶Ð¼Ð¸ÑÐµ ÐºÐ°ÑÑÐ¸Ð½ÐºÑ Ð¿Ð°Ð»ÑÑÐµÐ¼ â Â«Ð¡ÐºÐ¾Ð¿Ð¸ÑÐ¾Ð²Ð°ÑÑÂ»
-          </div>
-          <div style="overflow-y:auto; border:1px solid #cbd5e1; border-radius:8px; background:#f1f5f9;">
-            <img src="${imgUrl}" style="width:100%; height:auto; display:block;" alt="Ð¡Ð²Ð¾Ð´ÐºÐ°">
-          </div>
-          <button onclick="document.getElementById('shotModal').style.display='none'" style="width:100%; padding:11px; background:#0f172a; color:#fff; border:none; border-radius:8px; font-size:14px; font-weight:600;">ÐÐ°ÐºÑÑÑÑ</button>
-        </div>
-      `;
-      modal.style.display = "flex";
-    } catch (e) {
-      alert("ÐÑÐ¸Ð±ÐºÐ°: " + e);
-    } finally {
-      btn.innerText = oldText;
-      btn.disabled = false;
-    }
-  }
-</script>
-</body>
-
-</html>
