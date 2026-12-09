@@ -228,3 +228,205 @@
     }
     navigator.clipboard.writeText(lines.join("\n")).then(() => alert("Отчет скопирован!"));
   }
+  function makeShot() {
+    const prod = rawShiftData.production.filter(i => Number(i.value) !== 0);
+    const staff = rawShiftData.staff.filter(i => Number(i.value) !== 0);
+    const r = rawShiftData.rejection || {};
+    const reasons = (r.reasonsRaw || "").split("|").map(s => s.trim()).filter(Boolean);
+
+    const W = 420, rowH = 26;
+    let H = 90 + (prod.length ? 36 + prod.length * rowH : 0) + (staff.length ? 36 + staff.length * rowH : 0);
+    H += (r.rejectedMeters || reasons.length) ? (95 + reasons.length * 28) : 55;
+
+    const canvas = document.createElement("canvas");
+    canvas.width = W * 2;
+    canvas.height = H * 2;
+    const ctx = canvas.getContext("2d");
+    ctx.scale(2, 2);
+
+    ctx.fillStyle = "#f1f5f9";
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "#0f172a";
+    ctx.fillRect(12, 12, W - 24, 60);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 15px -apple-system, sans-serif";
+    ctx.fillText(`Данные по смене за ${rawShiftData.date}`, 24, 37);
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "12px -apple-system, sans-serif";
+    ctx.fillText(`Смена: ${rawShiftData.shift}`, 24, 57);
+
+    let y = 84;
+    function drawSec(title, items) {
+      if (!items.length) return;
+      const boxH = 32 + items.length * rowH;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(12, y, W - 24, boxH);
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "bold 12px -apple-system, sans-serif";
+      ctx.fillText(title.toUpperCase(), 24, y + 20);
+      let ry = y + 45;
+      items.forEach(it => {
+        ctx.fillStyle = "#1e293b";
+        ctx.font = "13px -apple-system, sans-serif";
+        ctx.fillText(it.label, 24, ry);
+        ctx.font = "bold 13px -apple-system, sans-serif";
+        ctx.textAlign = "right";
+        ctx.fillText(`${Number(it.value).toLocaleString("ru-RU")} ${it.unit}`, W - 24, ry);
+        ctx.textAlign = "left";
+        ry += rowH;
+      });
+      y += boxH + 10;
+    }
+
+    drawSec("Основные показатели (кабель)", prod);
+    drawSec("Персонал на смене", staff);
+
+    const rejH = (r.rejectedMeters || reasons.length) ? (82 + reasons.length * 28) : 44;
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(12, y, W - 24, rejH);
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "bold 12px -apple-system, sans-serif";
+    ctx.fillText("ОТЧЕТ ПО ОТБРАКОВКЕ ЗА СМЕНУ", 24, y + 20);
+
+    if (r.rejectedMeters || reasons.length) {
+      ctx.fillStyle = "#fef2f2";
+      ctx.fillRect(22, y + 28, W - 44, 42);
+      ctx.fillStyle = "#dc2626";
+      ctx.font = "bold 13px -apple-system, sans-serif";
+      ctx.fillText(`Брак (${r.shiftNote || "смена"}): ${r.percent || "0%"}`, 30, y + 45);
+      ctx.fillStyle = "#7f1d1d";
+      ctx.font = "11px -apple-system, sans-serif";
+      ctx.fillText(`Отбраковано ${r.rejectedMeters || 0} м из ${r.totalMeters || 0} м`, 30, y + 62);
+
+      let rsy = y + 88;
+      reasons.forEach(p => {
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "bold 12px -apple-system, sans-serif";
+        ctx.fillText("• " + p, 26, rsy);
+        rsy += 28;
+      });
+    }
+
+    const imgUrl = canvas.toDataURL("image/png");
+    let modal = document.getElementById("shotModal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "shotModal";
+      modal.style.cssText = "position:fixed; inset:0; background:rgba(15,23,42,0.9); z-index:9999; display:flex; align-items:center; justify-content:center; padding:14px;";
+      document.body.appendChild(modal);
+    }
+    modal.innerHTML = `<div style="background:#fff; border-radius:12px; padding:12px; max-width:410px; width:100%; max-height:88vh; display:flex; flex-direction:column; gap:10px;"><div style="font-size:13px; font-weight:700; color:#0f172a; text-align:center;">Зажмите картинку пальцем → «Скопировать»</div><div style="overflow-y:auto; border:1px solid #cbd5e1; border-radius:8px; background:#f1f5f9;"><img src="${imgUrl}" style="width:100%; height:auto; display:block;" alt="Сводка"></div><button onclick="document.getElementById('shotModal').style.display='none'" style="width:100%; padding:11px; background:#0f172a; color:#fff; border:none; border-radius:8px; font-size:14px; font-weight:600;">Закрыть</button></div>`;
+    modal.style.display = "flex";
+  }
+
+  function parseEmailReport(text) {
+    const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    if (!lines.length) return false;
+    let parsedDate = rawShiftData.date, parsedShift = rawShiftData.shift, prod = [], staff = [];
+    let rej = { shiftNote: "", percent: "", rejectedMeters: 0, totalMeters: 0, reasonsRaw: "" };
+    const staffKeys = ["персонал", "учеников", "командированные", "больничные"];
+
+    lines.forEach(line => {
+      if (line.startsWith("Данные по смене за")) parsedDate = line.replace("Данные по смене за", "").trim();
+      else if (line.startsWith("Смена:")) parsedShift = line.replace("Смена:", "").trim();
+      else if (line.startsWith("Общий процент брака")) {
+        const mNote = line.match(/\(([^)]+)\)/); if (mNote) rej.shiftNote = mNote[1];
+        const mPerc = line.match(/:\s*([\d.,]+%)/); if (mPerc) rej.percent = mPerc[1];
+        const mMeters = line.match(/отбраковано\s*(\d+)\s*м\s*из\s*(\d+)\s*м/i);
+        if (mMeters) { rej.rejectedMeters = Number(mMeters[1]); rej.totalMeters = Number(mMeters[2]); }
+      } else if (line.startsWith("Причины отбраковки:")) {
+        rej.reasonsRaw = line.replace("Причины отбраковки:", "").trim();
+      } else if (line.includes(":")) {
+        const idx = line.indexOf(":");
+        const label = line.slice(0, idx).trim();
+        const numVal = Number(line.slice(idx + 1).trim().replace(/\s+/g, "").replace(",", "."));
+        if (!isNaN(numVal)) {
+          if (staffKeys.some(k => label.toLowerCase().includes(k))) staff.push({ label, value: numVal, unit: "чел." });
+          else prod.push({ label, value: numVal, unit: label.toLowerCase().includes("шт") ? "шт." : "м" });
+        }
+      }
+    });
+
+    if (prod.length || staff.length) {
+      const oldKey = `${rawShiftData.date}_${rawShiftData.shift}_${rawShiftData.rejection?.rejectedMeters || 0}`;
+      rawShiftData.date = parsedDate; rawShiftData.shift = parsedShift;
+      rawShiftData.production = prod; rawShiftData.staff = staff; rawShiftData.rejection = rej;
+      localStorage.setItem("ctirk_saved_shift", JSON.stringify(rawShiftData));
+      renderShift();
+      if (oldKey !== `${parsedDate}_${parsedShift}_${rej.rejectedMeters}`) triggerAlert("Новые данные по смене", `${parsedDate} • ${parsedShift}`);
+      return true;
+    }
+    return false;
+  }
+
+  let tasks = JSON.parse(localStorage.getItem("ctirk_general_tasks")) || [];
+
+  function renderTasks() {
+    const list = document.getElementById("tasksList");
+    list.innerHTML = "";
+    let activeCount = 0;
+    if (!tasks.length) list.innerHTML = '<div style="color:#64748b; font-size:13px;">Задач пока нет</div>';
+    else tasks.forEach(t => {
+      if (!t.done) activeCount++;
+      list.innerHTML += `<div class="task-item ${t.done ? "task-done" : ""}"><div><div class="task-text">${t.text}</div><div class="task-date">Отправлено: ${t.date}</div></div><button class="status-badge ${t.done ? "st-done" : "st-work"}" onclick="toggleTask(${t.id})">${t.done ? "Выполнено ✓" : "В работе"}</button></div>`;
+    });
+    document.getElementById("activeTasksCount").innerText = activeCount;
+    localStorage.setItem("ctirk_general_tasks", JSON.stringify(tasks));
+  }
+
+  function addTask() {
+    const text = document.getElementById("taskInput").value.trim();
+    if (!text) return alert("Введите текст задачи");
+    const now = new Date();
+    const timeStr = `${String(now.getDate()).padStart(2,"0")}.${String(now.getMonth()+1).padStart(2,"0")} ${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`;
+    tasks.unshift({ id: Date.now(), text, date: timeStr, done: false });
+    document.getElementById("taskInput").value = "";
+    renderTasks();
+    const ping = new Image();
+    ping.src = MAIL_GATEWAY_URL + "?action=send_task&text=" + encodeURIComponent(text);
+    triggerAlert("Задача отправлена", "Поручение передано в почту для рабочего ПК");
+  }
+
+  function toggleTask(id) {
+    tasks = tasks.map(t => t.id === id ? { ...t, done: !t.done } : t);
+    renderTasks();
+  }
+
+  function switchTab(tab, btn) {
+    document.querySelectorAll(".tab-content").forEach(el => el.classList.remove("active"));
+    document.querySelectorAll("nav button").forEach(el => el.classList.remove("active"));
+    document.getElementById("tab-" + tab).classList.add("active");
+    btn.classList.add("active");
+  }
+
+  async function syncWithGmail() {
+    try {
+      const resp = await fetch(MAIL_GATEWAY_URL + "?action=get_latest");
+      const data = await resp.json();
+      if (data && data.email_body) parseEmailReport(data.email_body);
+      if (data && Array.isArray(data.done_tasks) && data.done_tasks.length) {
+        let updated = false;
+        tasks.forEach(t => {
+          if (!t.done && data.done_tasks.some(dt => dt.includes(t.text) || t.text.includes(dt))) {
+            t.done = true; updated = true; triggerAlert("Задача выполнена", t.text);
+          }
+        });
+        if (updated) renderTasks();
+      }
+    } catch (e) {}
+  }
+
+  const savedShift = localStorage.getItem("ctirk_saved_shift");
+  if (savedShift) { try { Object.assign(rawShiftData, JSON.parse(savedShift)); } catch(e) {} }
+  if ("Notification" in window && Notification.permission === "granted") {
+    const btn = document.getElementById("notifyBtn");
+    if (btn) { btn.classList.add("active"); btn.innerText = "🔔 Пуш вкл."; }
+  }
+
+  renderShift();
+  renderTasks();
+  syncWithGmail();
+  setInterval(syncWithGmail, 60000);
+</script>
+</body>
+</html>
