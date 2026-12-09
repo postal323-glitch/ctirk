@@ -51,6 +51,65 @@
     nav button { flex: 1; background: none; border: none; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 12px; color: var(--muted); font-weight: 600; cursor: pointer; }
     nav button.active { color: var(--accent); background: var(--accent-light); }
   </style>
+  <script src="https://cloudflare.com">  async function copyScreenshot(btn) {
+    if (typeof html2canvas === "undefined") {
+      return alert("ÐÐ¸Ð±Ð»Ð¸Ð¾ÑÐµÐºÐ° ÑÐºÑÐ¸Ð½ÑÐ¾ÑÐ¾Ð² ÐµÑÐµ Ð·Ð°Ð³ÑÑÐ¶Ð°ÐµÑÑÑ, Ð¿Ð¾Ð¿ÑÐ¾Ð±ÑÐ¹ÑÐµ ÑÐµÑÐµÐ· Ð¿Ð°ÑÑ ÑÐµÐºÑÐ½Ð´.");
+    }
+    const origText = btn.innerText;
+    btn.innerText = "â³ ÐÐµÐ»Ð°Ñ...";
+    btn.disabled = true;
+
+    try {
+      // Ð¡Ð¾Ð·Ð´Ð°ÐµÐ¼ Ð°ÐºÐºÑÑÐ°ÑÐ½ÑÐ¹ ÐºÐ¾Ð½ÑÐµÐ¹Ð½ÐµÑ Ð´Ð»Ñ ÑÐ½Ð¸Ð¼ÐºÐ° (ÑÐ°Ð¿ÐºÐ° + ÐºÐ°ÑÑÐ¾ÑÐºÐ¸ ÑÐ²Ð¾Ð´ÐºÐ¸ Ð±ÐµÐ· ÐºÐ½Ð¾Ð¿Ð¾Ðº)
+      const wrap = document.createElement("div");
+      wrap.style.cssText = "position:fixed; left:-9999px; top:0; width:420px; background:#f1f5f9; padding:12px; font-family:-apple-system,BlinkMacSystemFont,sans-serif;";
+      
+      const headClone = document.querySelector("header").cloneNode(true);
+      const notifyBtn = headClone.querySelector("#notifyBtn");
+      if (notifyBtn) notifyBtn.remove();
+      headClone.style.borderRadius = "10px";
+      headClone.style.marginBottom = "10px";
+      wrap.appendChild(headClone);
+
+      document.querySelectorAll("#tab-summary .card").forEach(c => {
+        wrap.appendChild(c.cloneNode(true));
+      });
+      document.body.appendChild(wrap);
+
+      const canvas = await html2canvas(wrap, { scale: 2, backgroundColor: "#f1f5f9" });
+      document.body.removeChild(wrap);
+
+      canvas.toBlob(async (blob) => {
+        try {
+          if (navigator.clipboard && window.ClipboardItem) {
+            await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+            triggerAlert("Ð¡ÐºÑÐ¸Ð½ÑÐ¾Ñ ÑÐºÐ¾Ð¿Ð¸ÑÐ¾Ð²Ð°Ð½", "ÐÑÑÐ°Ð²ÑÑÐµ ÐºÐ°ÑÑÐ¸Ð½ÐºÑ Ð² ÑÐ°Ñ (ÐÑÑÐ°Ð²Ð¸ÑÑ)");
+          } else {
+            throw new Error("ClipboardItem not supported");
+          }
+        } catch (err) {
+          // ÐÑÐ»Ð¸ iOS Safari Ð·Ð°Ð±Ð»Ð¾ÐºÐ¸ÑÐ¾Ð²Ð°Ð» Ð±ÑÑÐµÑ Ð¾Ð±Ð¼ÐµÐ½Ð° â Ð¾ÑÐºÑÑÐ²Ð°ÐµÐ¼ ÑÐ¸ÑÑÐµÐ¼Ð½Ð¾Ðµ Ð¼ÐµÐ½Ñ Â«ÐÐ¾Ð´ÐµÐ»Ð¸ÑÑÑÑÂ»
+          const file = new File([blob], `Ð¡Ð²Ð¾Ð´ÐºÐ°_${rawShiftData.date}.png`, { type: "image/png" });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], title: `Ð¡Ð²Ð¾Ð´ÐºÐ° Ð·Ð° ${rawShiftData.date}` });
+          } else {
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = `Ð¡Ð²Ð¾Ð´ÐºÐ°_${rawShiftData.date}.png`;
+            a.click();
+          }
+        }
+        btn.innerText = origText;
+        btn.disabled = false;
+      }, "image/png");
+    } catch (e) {
+      alert("ÐÑÐ¸Ð±ÐºÐ° Ð¿ÑÐ¸ ÑÐ¾Ð·Ð´Ð°Ð½Ð¸Ð¸ ÑÐºÑÐ¸Ð½ÑÐ¾ÑÐ°: " + e);
+      btn.innerText = origText;
+      btn.disabled = false;
+    }
+  }
+
+</script>
 </head>
 <body>
 <header>
@@ -76,7 +135,10 @@
       <div class="card-title">Отчет по отбраковке за смену</div>
       <div id="rejectBlock"></div>
     </div>
-    <button class="btn btn-outline" onclick="copyReport()">📋 Скопировать отчет</button>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:6px;">
+      <button class="btn btn-outline" style="margin-top:0;" onclick="copyReport()">📋 Текст</button>
+      <button class="btn btn-outline" style="margin-top:0;" onclick="copyScreenshot(this)">📸 Скриншот</button>
+    </div>
   </div>
 
   <div id="tab-tasks" class="tab-content">
